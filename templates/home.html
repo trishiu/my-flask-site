@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="home-container">
+    <!-- 大标题 -->
+    <h1 class="pixel-title">呆呆破22岁生日快乐</h1>
+    
+    <!-- 像素风格装饰元素 -->
+    <div class="pixel-decorations">
+        <div class="pixel-headphones"></div>
+        <div class="pixel-music-note"></div>
+        <div class="pixel-piano"></div>
+    </div>
+    
+    <!-- 内容展示区域 -->
+    <div class="content-grid">
+        {% if contents %}
+            {% for content in contents %}
+                <div class="content-card pixel-border">
+                    {% if content.is_pinned %}
+                        <div class="pinned-badge">置顶</div>
+                    {% endif %}
+                    
+                    <h3 class="content-title">{{ content.title }}</h3>
+                    
+                    <!-- 根据内容类型显示不同的内容 -->
+                    <div class="content-preview">
+                        {% if content.file_type == 'image' %}
+                            <img src="{{ url_for('static', filename=content.file_path[7:]) }}" alt="{{ content.title }}" class="content-image pixel-image">
+                        {% elif content.file_type == 'video' %}
+                            <video controls class="content-video pixel-video">
+                                <source src="{{ url_for('static', filename=content.file_path[7:]) }}" type="video/mp4">
+                                您的浏览器不支持视频播放
+                            </video>
+                        {% elif content.file_type == 'audio' %}
+                            <audio controls class="content-audio">
+                                <source src="{{ url_for('static', filename=content.file_path[7:]) }}" type="audio/mpeg">
+                                您的浏览器不支持音频播放
+                            </audio>
+                        {% elif content.file_type == 'text' %}
+                            <div class="text-content pixel-text">
+                                {{ content.text_content | truncate(100) }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    {% if content.description %}
+                        <p class="content-description">{{ content.description }}</p>
+                    {% endif %}
+                    
+                    <div class="content-meta">
+                        <span class="content-author">by {{ content.author.username }}</span>
+                        <span class="content-date">{{ content.date_posted.strftime('%Y-%m-%d') }}</span>
+                    </div>
+                    
+                    <div class="content-actions">
+                        <a href="{{ url_for('content_detail', content_id=content.id) }}" class="btn-view">查看详情</a>
+                        <div class="likes-section">
+                            <span class="likes-count">{{ content.likes | length }} 赞</span>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-content pixel-border">
+                <p>暂无公开内容</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

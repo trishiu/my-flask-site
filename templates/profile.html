@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="profile-container">
+    <h2 class="profile-title">个人主页</h2>
+    
+    <div class="user-info pixel-border">
+        <h3>用户名: {{ current_user.username }}</h3>
+        <p>已上传内容数量: {{ contents | length }}</p>
+        <a href="{{ url_for('upload') }}" class="btn-upload pixel-button">上传新内容</a>
+    </div>
+    
+    <!-- 用户内容展示 -->
+    <div class="content-grid">
+        {% if contents %}
+            {% for content in contents %}
+                <div class="content-card pixel-border">
+                    <h3 class="content-title">{{ content.title }}</h3>
+                    
+                    <!-- 根据内容类型显示不同的内容 -->
+                    <div class="content-preview">
+                        {% if content.file_type == 'image' %}
+                            <img src="{{ url_for('static', filename=content.file_path[7:]) }}" alt="{{ content.title }}" class="content-image pixel-image">
+                        {% elif content.file_type == 'video' %}
+                            <video controls class="content-video pixel-video">
+                                <source src="{{ url_for('static', filename=content.file_path[7:]) }}" type="video/mp4">
+                                您的浏览器不支持视频播放
+                            </video>
+                        {% elif content.file_type == 'audio' %}
+                            <audio controls class="content-audio">
+                                <source src="{{ url_for('static', filename=content.file_path[7:]) }}" type="audio/mpeg">
+                                您的浏览器不支持音频播放
+                            </audio>
+                        {% elif content.file_type == 'text' %}
+                            <div class="text-content pixel-text">
+                                {{ content.text_content | truncate(100) }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    {% if content.description %}
+                        <p class="content-description">{{ content.description }}</p>
+                    {% endif %}
+                    
+                    <div class="content-meta">
+                        <span class="content-date">{{ content.date_posted.strftime('%Y-%m-%d') }}</span>
+                        <span class="content-status">{{ '公开' if content.is_public else '私有' }}</span>
+                    </div>
+                    
+                    <div class="content-actions">
+                        <a href="{{ url_for('content_detail', content_id=content.id) }}" class="btn-view">查看详情</a>
+                        
+                        <!-- 切换公开状态按钮 -->
+                        <form method="POST" action="{{ url_for('toggle_public', content_id=content.id) }}" style="display: inline;">
+                            <button type="submit" class="btn-toggle {{ 'btn-public' if content.is_public else 'btn-private' }}">
+                                {{ '设为私有' if content.is_public else '设为公开' }}
+                            </button>
+                        </form>
+                        
+                        <!-- 删除按钮 -->
+                        <form method="POST" action="{{ url_for('delete_content', content_id=content.id) }}" style="display: inline;">
+                            <button type="submit" class="btn-delete" onclick="return confirm('确定要删除此内容吗？');">
+                                删除
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-content pixel-border">
+                <p>您还没有上传任何内容</p>
+                <a href="{{ url_for('upload') }}" class="btn-upload pixel-button">立即上传</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

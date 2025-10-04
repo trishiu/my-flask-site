@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="content-detail-container">
+    <!-- 内容主体 -->
+    <div class="content-main pixel-border">
+        {% if content.is_pinned %}
+            <div class="pinned-badge">置顶</div>
+        {% endif %}
+        
+        <h1 class="content-detail-title">{{ content.title }}</h1>
+        
+        <div class="content-detail-meta">
+            <span class="content-author">by {{ content.author.username }}</span>
+            <span class="content-date">{{ content.date_posted.strftime('%Y-%m-%d %H:%M') }}</span>
+        </div>
+        
+        <!-- 根据内容类型显示不同的内容 -->
+        <div class="content-detail-preview">
+            {% if content.file_type == 'image' %}
+                <img src="{{ url_for('static', filename=content.file_path[7:]) }}" alt="{{ content.title }}" class="content-image-full pixel-image">
+            {% elif content.file_type == 'video' %}
+                <video controls class="content-video-full pixel-video">
+                    <source src="{{ url_for('static', filename=content.file_path[7:]) }}" type="video/mp4">
+                    您的浏览器不支持视频播放
+                </video>
+            {% elif content.file_type == 'audio' %}
+                <audio controls class="content-audio-full">
+                    <source src="{{ url_for('static', filename=content.file_path[7:]) }}" type="audio/mpeg">
+                    您的浏览器不支持音频播放
+                </audio>
+            {% elif content.file_type == 'text' %}
+                <div class="text-content-full pixel-text">
+                    {{ content.text_content }}
+                </div>
+            {% endif %}
+        </div>
+        
+        {% if content.description %}
+            <p class="content-detail-description">{{ content.description }}</p>
+        {% endif %}
+        
+        <!-- 互动按钮 -->
+        <div class="interaction-buttons">
+            <button id="like-button" class="btn-like pixel-button {{ 'liked' if liked else '' }}">
+                <span class="like-icon">❤</span>
+                <span id="likes-count">{{ content.likes | length }}</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- 评论区 -->
+    <div class="comments-section pixel-border">
+        <h3 class="comments-title">评论 ({{ content.comments | length }})</h3>
+        
+        <!-- 添加评论表单 -->
+        {% if current_user.is_authenticated %}
+            <form method="POST" action="{{ url_for('add_comment', content_id=content.id) }}" class="comment-form">
+                <div class="form-group">
+                    <textarea name="comment_text" rows="3" placeholder="写下你的评论..." required class="form-input pixel-input"></textarea>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn-comment pixel-button">发表评论</button>
+                </div>
+            </form>
+        {% else %}
+            <p class="login-to-comment">请先<a href="{{ url_for('login') }}">登录</a>后发表评论</p>
+        {% endif %}
+        
+        <!-- 评论列表 -->
+        <div class="comments-list">
+            {% if comments %}
+                {% for comment in comments %}
+                    <div class="comment-item pixel-border">
+                        <div class="comment-header">
+                            <span class="comment-author">{{ comment.author.username }}</span>
+                            <span class="comment-date">{{ comment.date_posted.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                        <div class="comment-content">
+                            {{ comment.content_text }}
+                        </div>
+                        
+                        <!-- 回复功能 -->
+                        {% if current_user.is_authenticated %}
+                            <button class="btn-reply" onclick="toggleReplyForm({{ comment.id }})"></button>
+                            <form id="reply-form-{{ comment.id }}" method="POST" action="{{ url_for('add_comment', content_id=content.id) }}" class="reply-form hidden">
+                                <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                                <div class="form-group">
+                                    <textarea name="comment_text" rows="2" placeholder="回复 @{{ comment.author.username }}..." required class="form-input pixel-input"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <button type="submit" class="btn-reply-submit pixel-button">回复</button>
+                                </div>
+                            </form>
+                        {% endif %}
+                        
+                        <!-- 显示回复 -->
+                        {% if comment.replies %}
+                            <div class="replies-list">
+                                {% for reply in comment.replies %}
+                                    <div class="reply-item pixel-border">
+                                        <div class="comment-header">
+                                            <span class="comment-author">{{ reply.author.username }}</span>
+                                            <span class="comment-date">{{ reply.date_posted.strftime('%Y-%m-%d %H:%M') }}</span>
+                                        </div>
+                                        <div class="comment-content">
+                                            @{{ comment.author.username }} {{ reply.content_text }}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="no-comments">暂无评论，来发表第一条评论吧！</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // 点赞功能
+    document.getElementById('like-button').addEventListener('click', function() {
+        fetch('{{ url_for('like_content', content_id=content.id) }}', {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('likes-count').textContent = data.likes_count;
+            const likeButton = document.getElementById('like-button');
+            
+            if (data.status === 'liked') {
+                likeButton.classList.add('liked');
+            } else {
+                likeButton.classList.remove('liked');
+            }
+        });
+    });
+    
+    // 切换回复表单显示/隐藏
+    function toggleReplyForm(commentId) {
+        const form = document.getElementById(`reply-form-${commentId}`);
+        if (form.classList.contains('hidden')) {
+            form.classList.remove('hidden');
+        } else {
+            form.classList.add('hidden');
+        }
+    }
+</script>
+{% endblock %}

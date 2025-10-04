@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-container">
+    <h2 class="admin-title">管理后台</h2>
+    
+    <!-- 内容管理部分 -->
+    <div class="admin-section pixel-border">
+        <h3 class="section-title">内容管理</h3>
+        
+        <div class="content-grid">
+            {% if contents %}
+                {% for content in contents %}
+                    <div class="content-card pixel-border">
+                        {% if content.is_pinned %}
+                            <div class="pinned-badge">置顶</div>
+                        {% endif %}
+                        
+                        <h3 class="content-title">{{ content.title }}</h3>
+                        
+                        <div class="content-meta">
+                            <span class="content-author">by {{ content.author.username }}</span>
+                            <span class="content-date">{{ content.date_posted.strftime('%Y-%m-%d') }}</span>
+                            <span class="content-status">{{ '公开' if content.is_public else '私有' }}</span>
+                        </div>
+                        
+                        <div class="admin-actions">
+                            <a href="{{ url_for('content_detail', content_id=content.id) }}" class="btn-view">查看详情</a>
+                            
+                            <!-- 置顶/取消置顶按钮 -->
+                            <form method="POST" action="{{ url_for('toggle_pin', content_id=content.id) }}" style="display: inline;">
+                                <button type="submit" class="btn-toggle {{ 'btn-pinned' if content.is_pinned else 'btn-unpinned' }}">
+                                    {{ '取消置顶' if content.is_pinned else '置顶' }}
+                                </button>
+                            </form>
+                            
+                            <!-- 删除按钮 -->
+                            <form method="POST" action="{{ url_for('delete_content', content_id=content.id) }}" style="display: inline;">
+                                <button type="submit" class="btn-delete" onclick="return confirm('确定要删除此内容吗？');">
+                                    删除
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-content pixel-border">
+                    <p>暂无内容</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- 用户管理部分 -->
+    <div class="admin-section pixel-border">
+        <h3 class="section-title">用户管理</h3>
+        
+        <div class="users-list">
+            {% if users %}
+                <table class="users-table pixel-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>角色</th>
+                            <th>内容数量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                            <tr>
+                                <td>{{ user.id }}</td>
+                                <td>{{ user.username }}</td>
+                                <td>{{ '管理员' if user.is_admin else '普通用户' }}</td>
+                                <td>{{ user.contents | length }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="no-users">暂无用户</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
